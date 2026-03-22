@@ -1,0 +1,1399 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LaTeX Physics Editor</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<style>
+:root {
+  --bg:#0f1117; --surface:#1a1d27; --s2:#222535; --s3:#2a2e42;
+  --border:#343855; --accent:#6c8fff; --accent2:#a78bfa;
+  --text:#e2e8f0; --t2:#94a3b8; --t3:#64748b;
+  --green:#34d399; --red:#f87171;
+  --mono:'Fira Code','Cascadia Code',Consolas,monospace;
+  --ui:'Segoe UI',system-ui,sans-serif;
+}
+:root.light {
+  --bg:#f1f5f9; --surface:#ffffff; --s2:#f8fafc; --s3:#e2e8f0;
+  --border:#cbd5e1; --accent:#4f6ef7; --accent2:#7c3aed;
+  --text:#1e293b; --t2:#475569; --t3:#94a3b8;
+  --green:#059669; --red:#dc2626;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;transition:background .2s,color .2s}
+body{background:var(--bg);color:var(--text);font-family:var(--ui);display:flex;flex-direction:column;transition:background .2s,color .2s}
+
+/* theme toggle */
+.theme-toggle{padding:5px 11px;border-radius:6px;border:1px solid var(--border);background:var(--s2);color:var(--t2);font-size:13px;cursor:pointer;transition:.15s;user-select:none}
+.theme-toggle:hover{background:var(--s3);color:var(--text)}
+
+.hdr{background:var(--surface);border-bottom:1px solid var(--border);padding:8px 14px;display:flex;align-items:center;gap:10px;flex-shrink:0}
+.logo{font-size:15px;font-weight:700;color:var(--accent)}
+.logo span{color:var(--accent2)}
+.htabs{display:flex;gap:4px;margin-left:auto}
+.htab{padding:5px 13px;border-radius:6px;border:1px solid var(--border);background:transparent;color:var(--t2);font-size:13px;cursor:pointer;transition:.15s}
+.htab.active{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.htab:not(.active):hover{background:var(--s3);color:var(--text)}
+
+#toolbar{background:var(--surface);border-bottom:1px solid var(--border);padding:6px 12px 8px;flex-shrink:0;overflow-x:auto}
+#toolbar::-webkit-scrollbar{height:3px}
+#toolbar::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+.ctabs{display:flex;gap:4px;margin-bottom:7px;flex-wrap:nowrap}
+.ctab{padding:3px 10px;border-radius:20px;border:1px solid var(--border);background:transparent;color:var(--t3);font-size:11.5px;cursor:pointer;white-space:nowrap;transition:.12s}
+.ctab.active{background:var(--s3);border-color:var(--accent);color:var(--accent)}
+.ctab:not(.active):hover{background:var(--s2);color:var(--t2)}
+.bgrp{display:flex;flex-wrap:wrap;gap:4px}
+.sbtn{padding:4px 8px;border-radius:5px;border:1px solid var(--border);background:var(--s2);color:var(--text);font-size:12px;cursor:pointer;font-family:var(--mono);transition:.12s;white-space:nowrap}
+.sbtn:hover{background:var(--accent);border-color:var(--accent);color:#fff;transform:translateY(-1px)}
+.sbtn.special{border-color:var(--accent2);color:var(--accent2)}
+.sbtn.special:hover{background:var(--accent2);color:#fff}
+
+.main{flex:1;display:flex;overflow:hidden}
+.epanel{flex:1;display:flex;flex-direction:column;border-right:1px solid var(--border);min-width:0}
+.ppanel{flex:1;display:flex;flex-direction:column;min-width:0}
+.phdr{background:var(--s2);border-bottom:1px solid var(--border);padding:5px 12px;font-size:11px;color:var(--t3);display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.acts{display:flex;gap:5px;align-items:center}
+.abtn{padding:3px 9px;border-radius:4px;border:1px solid var(--border);background:transparent;color:var(--t2);font-size:11px;cursor:pointer;transition:.12s}
+.abtn:hover{background:var(--s3);color:var(--text)}
+.abtn.rb{border-color:var(--accent);color:var(--accent)}
+.abtn.rb:hover{background:var(--accent);color:#fff}
+textarea{flex:1;background:var(--surface);color:var(--text);border:none;outline:none;padding:14px;font-family:var(--mono);font-size:13.5px;line-height:1.75;resize:none;caret-color:var(--accent)}
+textarea::selection{background:rgba(108,143,255,.3)}
+textarea::-webkit-scrollbar{width:5px}
+textarea::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+.pcontent{flex:1;overflow-y:auto;padding:18px 22px;background:var(--surface)}
+.pcontent::-webkit-scrollbar{width:5px}
+.pcontent::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+.pinner{font-size:15px;line-height:1.9;color:var(--text);word-break:break-word}
+.pinner .mb{margin:10px 0;padding:12px;background:var(--s2);border-radius:6px;border-left:3px solid var(--accent);overflow-x:auto;text-align:center}
+.empty{color:var(--t3);font-size:13px;text-align:center;margin-top:60px}
+.empty .big{font-size:38px;margin-bottom:10px}
+.rmodes{display:flex;gap:3px}
+.rm{padding:2px 8px;border-radius:4px;border:1px solid var(--border);background:transparent;color:var(--t3);font-size:11px;cursor:pointer;transition:.12s}
+.rm.active{background:var(--s3);color:var(--accent);border-color:var(--accent)}
+
+.pview{display:none;flex:1;overflow:hidden}
+.pview.active{display:flex}
+.pleft,.pright{flex:1;display:flex;flex-direction:column;min-width:0}
+.pleft{border-right:1px solid var(--border)}
+.hint{font-size:11.5px;color:var(--t3);padding:3px 13px 4px}
+
+.eview{display:none;flex:1;overflow:hidden;flex-direction:column}
+.eview.active{display:flex}
+
+/* MODAL */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;z-index:100;opacity:0;pointer-events:none;transition:.18s}
+.overlay.open{opacity:1;pointer-events:all}
+.modal{background:var(--s2);border:1px solid var(--border);border-radius:10px;padding:20px;min-width:360px;max-width:96vw;max-height:90vh;overflow-y:auto}
+.modal h3{font-size:14px;font-weight:600;margin-bottom:12px;color:var(--accent)}
+.modal label{font-size:12px;color:var(--t2);display:block;margin-bottom:3px;margin-top:9px}
+.modal input,.modal select{width:100%;padding:6px 10px;border-radius:5px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:13px;outline:none;font-family:var(--mono)}
+.modal input:focus{border-color:var(--accent)}
+.mbtabs{display:flex;gap:4px;margin-bottom:10px;flex-wrap:wrap}
+.mbtab{padding:3px 9px;border-radius:4px;border:1px solid var(--border);background:transparent;color:var(--t2);font-size:12px;cursor:pointer;transition:.12s}
+.mbtab.active{background:var(--s3);color:var(--accent);border-color:var(--accent)}
+.mbtab:hover:not(.active){background:var(--s3)}
+.mfooter{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+.mfooter button{padding:6px 16px;border-radius:5px;border:1px solid var(--border);background:transparent;color:var(--t2);font-size:13px;cursor:pointer;transition:.12s}
+.mfooter button.ok{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.mfooter button:hover:not(.ok){background:var(--s3);color:var(--text)}
+.matrix-grid{display:inline-grid;gap:4px;margin:8px 0}
+.mcell{width:82px;padding:4px 6px;border-radius:4px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:12px;font-family:var(--mono);text-align:center}
+.mcell:focus{border-color:var(--accent);outline:none}
+.dim-row{display:flex;gap:10px;align-items:flex-end;margin-bottom:4px}
+.dim-row > div{display:flex;flex-direction:column;gap:3px}
+.dim-row input{width:60px}
+.matprev{margin-top:10px;padding:10px;background:var(--surface);border-radius:6px;text-align:center;min-height:50px}
+
+.sbar{background:var(--surface);border-top:1px solid var(--border);padding:3px 12px;font-size:11px;color:var(--t3);display:flex;gap:14px;flex-shrink:0}
+.ok{color:var(--green)} .err{color:var(--red)}
+
+#toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%) translateY(16px);background:var(--green);color:#000;padding:6px 18px;border-radius:20px;font-size:12px;font-weight:600;opacity:0;transition:.2s;pointer-events:none;z-index:999}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+.katex{color:var(--text)!important}
+.katex-display{overflow-x:auto}
+
+/* LaTeX document preview */
+.ltx-h1{font-size:17px;font-weight:600;color:var(--text);margin:18px 0 6px;border-bottom:1px solid var(--border);padding-bottom:4px}
+.ltx-h2{font-size:15px;font-weight:600;color:var(--text);margin:14px 0 5px}
+.ltx-h3{font-size:13px;font-weight:600;color:var(--accent2);margin:12px 0 4px;text-transform:uppercase;letter-spacing:.4px}
+.ltx-p{margin:0 0 10px;line-height:1.85;font-size:14px;color:var(--text);text-align:justify}
+.math-inline{display:inline;color:var(--text)}
+.math-block{margin:12px 0;padding:10px 14px;background:var(--s2);border-radius:6px;border-left:3px solid var(--accent);overflow-x:auto;text-align:center}
+.ltx-ul,.ltx-ol{margin:8px 0 10px 24px;font-size:14px;color:var(--text);line-height:1.8}
+.ref-badge{background:rgba(108,143,255,.18);color:var(--accent);border-radius:3px;padding:1px 5px;font-size:11.5px;font-family:var(--mono)}
+.cite-badge{background:rgba(167,139,250,.18);color:var(--accent2);border-radius:3px;padding:1px 5px;font-size:11.5px;font-family:var(--mono)}
+.lbl-badge{background:rgba(52,211,153,.12);color:var(--green);border-radius:3px;padding:1px 5px;font-size:11px;font-family:var(--mono)}
+.ltx-figure{border:1px solid var(--border);border-radius:8px;padding:14px 16px;margin:16px 0;background:var(--s2)}
+.ltx-figure-wide{border-color:var(--accent);border-width:1.5px}
+.fig-img-placeholder{display:flex;align-items:center;gap:8px;padding:10px 12px;background:var(--s3);border-radius:5px;margin-bottom:10px}
+.fig-img-icon{font-size:20px}
+.fig-img-name{font-family:var(--mono);font-size:12px;color:var(--accent);word-break:break-all}
+.fig-caption{font-size:13px;color:var(--text);line-height:1.7;margin-bottom:5px}
+.fig-caption strong{color:var(--accent2)}
+.fig-label{font-size:11px;color:var(--t3);font-family:var(--mono);margin-top:4px}
+
+/* multi-panel builder */
+.mp-row{display:flex;gap:6px;align-items:flex-end;flex-wrap:wrap;margin-bottom:4px}
+.mp-row > div{display:flex;flex-direction:column;gap:3px}
+.mp-row label{font-size:11px;color:var(--t3)}
+.mp-row input,.mp-row select{padding:4px 7px;border-radius:4px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:12px;font-family:var(--mono);outline:none}
+.mp-row input:focus,.mp-row select:focus{border-color:var(--accent)}
+.panel-list{display:flex;flex-direction:column;gap:6px;margin:8px 0}
+.panel-item{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:8px 10px;position:relative}
+.panel-item-hdr{display:flex;align-items:center;gap:6px;margin-bottom:6px}
+.panel-badge{background:var(--s3);border:1px solid var(--accent);color:var(--accent);border-radius:4px;padding:1px 7px;font-size:11px;font-weight:600}
+.panel-del{margin-left:auto;background:transparent;border:1px solid var(--border);color:var(--t3);border-radius:4px;padding:1px 7px;font-size:11px;cursor:pointer}
+.panel-del:hover{background:var(--red);border-color:var(--red);color:#fff}
+.panel-fields{display:grid;grid-template-columns:1fr 1fr;gap:4px 8px}
+.panel-fields label{font-size:11px;color:var(--t3);margin:0}
+.panel-fields input{width:100%;padding:4px 6px;border-radius:4px;border:1px solid var(--border);background:var(--s2);color:var(--text);font-size:12px;font-family:var(--mono);outline:none}
+.panel-fields input:focus{border-color:var(--accent)}
+.panel-fields .full{grid-column:1/-1}
+.add-panel-btn{width:100%;padding:5px;border-radius:5px;border:1px dashed var(--accent);background:transparent;color:var(--accent);font-size:12px;cursor:pointer;margin-top:4px;transition:.12s}
+.add-panel-btn:hover{background:rgba(108,143,255,.1)}
+.cap-textarea{width:100%;min-height:54px;padding:5px 8px;border-radius:4px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-family:var(--mono);font-size:12px;resize:vertical;outline:none}
+.cap-textarea:focus{border-color:var(--accent)}
+
+/* equation input modal */
+.eq-input-area{width:100%;min-height:80px;padding:8px 10px;border-radius:5px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-family:var(--mono);font-size:13px;resize:vertical;outline:none;line-height:1.65}
+.eq-input-area:focus{border-color:var(--accent)}
+.eq-preview-box{margin-top:4px;padding:10px 14px;background:var(--surface);border-radius:6px;border-left:3px solid var(--accent2);min-height:52px;overflow-x:auto;text-align:center}
+.eq-tpl-row{display:flex;gap:4px;flex-wrap:wrap;margin:6px 0 2px}
+.eq-tpl{padding:3px 8px;border-radius:4px;border:1px solid var(--border);background:var(--s3);color:var(--text);font-size:11.5px;font-family:var(--mono);cursor:pointer;transition:.12s}
+.eq-tpl:hover{background:var(--accent);border-color:var(--accent);color:#fff}
+
+/* text formatting toolbar */
+#fmtbar{background:var(--s2);border-bottom:1px solid var(--border);padding:4px 8px;display:flex;align-items:center;gap:3px;flex-wrap:wrap;flex-shrink:0}
+.fbtn{padding:3px 7px;border-radius:4px;border:1px solid transparent;background:transparent;color:var(--t2);font-size:12px;cursor:pointer;transition:.12s;line-height:1.4;white-space:nowrap}
+.fbtn:hover{background:var(--s3);border-color:var(--border);color:var(--text)}
+.fbtn.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.fbar-sep{width:1px;height:16px;background:var(--border);margin:0 3px;flex-shrink:0}
+.fbar-label{font-size:10px;color:var(--t3);margin-right:2px;white-space:nowrap}
+.fcolor-swatch{width:18px;height:18px;border-radius:3px;border:1px solid var(--border);cursor:pointer;display:inline-block;vertical-align:middle;transition:.12s}
+.fcolor-swatch:hover{transform:scale(1.15)}
+.fcolor-swatch.active{outline:2px solid var(--accent);outline-offset:1px}
+.fsize-select{padding:2px 5px;border-radius:4px;border:1px solid var(--border);background:var(--s2);color:var(--text);font-size:11px;font-family:var(--mono);outline:none;cursor:pointer}
+.fsize-select:focus{border-color:var(--accent)}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div class="logo">⚛ LaTeX<span>Physics</span></div>
+  <div style="font-size:12px;color:var(--t3)">Editor & Previewer</div>
+  <button class="abtn rb" style="margin-left:10px;font-size:12px;padding:5px 13px;border-radius:6px" onclick="openEqModal()">✏️ Insert Equation</button>
+  <div class="htabs">
+    <button class="htab active" onclick="switchMode('editor')">✏️ Editor</button>
+    <button class="htab" onclick="switchMode('paste')">📋 Paste & Preview</button>
+  </div>
+  <button class="theme-toggle" id="themeBtn" onclick="toggleTheme()" title="Switch light/dark mode">🌙 Dark</button>
+</div>
+
+<div id="toolbar">
+  <div class="ctabs" id="ctabs"></div>
+  <div class="bgrp" id="bgrp"></div>
+</div>
+
+<div class="eview active" id="eview">
+  <div class="main">
+    <div class="epanel">
+      <div class="phdr">
+        <span id="cursor">Line 1, Col 1</span>
+        <div class="acts">
+          <button class="abtn" onclick="clearEditor()">Clear</button>
+          <button class="abtn" onclick="copyCode()">Copy</button>
+          <button class="abtn rb" onclick="renderEditor()">▶ Render (Ctrl+Enter)</button>
+        </div>
+      </div>
+
+      <!-- TEXT FORMATTING TOOLBAR -->
+      <div id="fmtbar">
+        <!-- Basic formatting -->
+        <span class="fbar-label">Format:</span>
+        <button class="fbtn" title="Bold — \textbf{}" onclick="wrapFmt('\\textbf{','}')"><b>B</b></button>
+        <button class="fbtn" title="Italic — \textit{}" onclick="wrapFmt('\\textit{','}')"><i>I</i></button>
+        <button class="fbtn" title="Underline — \underline{}" onclick="wrapFmt('\\underline{','}')"><u>U</u></button>
+        <button class="fbtn" title="Strikethrough — \sout{}" onclick="wrapFmt('\\sout{','}')"><s>S</s></button>
+        <button class="fbtn" title="Emphasize — \emph{}" onclick="wrapFmt('\\emph{','}')">em</button>
+        <button class="fbtn" title="Monospace — \texttt{}" onclick="wrapFmt('\\texttt{','}')">tt</button>
+        <button class="fbtn" title="Small caps — \textsc{}" onclick="wrapFmt('\\textsc{','}')">SC</button>
+
+        <div class="fbar-sep"></div>
+
+        <!-- Superscript / Subscript -->
+        <span class="fbar-label">Script:</span>
+        <button class="fbtn" title="Superscript — \textsuperscript{}" onclick="wrapFmt('\\textsuperscript{','}')">x²</button>
+        <button class="fbtn" title="Subscript — \textsubscript{}" onclick="wrapFmt('\\textsubscript{','}')">x₂</button>
+
+        <div class="fbar-sep"></div>
+
+        <!-- Font size -->
+        <span class="fbar-label">Size:</span>
+        <select class="fsize-select" onchange="insertFontSize(this.value);this.value=''" title="Font size command">
+          <option value="">— pick —</option>
+          <option value="\\tiny">tiny</option>
+          <option value="\\scriptsize">scriptsize</option>
+          <option value="\\footnotesize">footnotesize</option>
+          <option value="\\small">small</option>
+          <option value="\\normalsize">normalsize</option>
+          <option value="\\large">large</option>
+          <option value="\\Large">Large</option>
+          <option value="\\LARGE">LARGE</option>
+          <option value="\\huge">huge</option>
+          <option value="\\Huge">Huge</option>
+        </select>
+
+        <div class="fbar-sep"></div>
+
+        <!-- Alignment -->
+        <span class="fbar-label">Align:</span>
+        <button class="fbtn" title="Center — \begin{center}" onclick="wrapFmt('\\begin{center}\n','\\n\\end{center}')">⬛ ctr</button>
+        <button class="fbtn" title="Flush left — \begin{flushleft}" onclick="wrapFmt('\\begin{flushleft}\n','\n\\end{flushleft}')">⬛ L</button>
+        <button class="fbtn" title="Flush right — \begin{flushright}" onclick="wrapFmt('\\begin{flushright}\n','\n\\end{flushright}')">⬛ R</button>
+
+        <div class="fbar-sep"></div>
+
+        <!-- Color -->
+        <span class="fbar-label">Color:</span>
+        <div style="display:flex;gap:3px;align-items:center;flex-wrap:wrap">
+          <span class="fcolor-swatch" style="background:#f87171" title="Red"       onclick="applyColor('red')"></span>
+          <span class="fcolor-swatch" style="background:#fb923c" title="Orange"    onclick="applyColor('orange')"></span>
+          <span class="fcolor-swatch" style="background:#facc15" title="Yellow"    onclick="applyColor('yellow')"></span>
+          <span class="fcolor-swatch" style="background:#34d399" title="Green"     onclick="applyColor('green')"></span>
+          <span class="fcolor-swatch" style="background:#38bdf8" title="Cyan"      onclick="applyColor('cyan')"></span>
+          <span class="fcolor-swatch" style="background:#6c8fff" title="Blue"      onclick="applyColor('blue')"></span>
+          <span class="fcolor-swatch" style="background:#a78bfa" title="Violet"    onclick="applyColor('violet')"></span>
+          <span class="fcolor-swatch" style="background:#f472b6" title="Magenta"   onclick="applyColor('magenta')"></span>
+          <span class="fcolor-swatch" style="background:#e2e8f0" title="White"     onclick="applyColor('white')"></span>
+          <span class="fcolor-swatch" style="background:#334155" title="Gray"      onclick="applyColor('gray')"></span>
+          <span class="fcolor-swatch" style="background:#1e293b;border-color:#475569" title="Black" onclick="applyColor('black')"></span>
+          <button class="fbtn" title="Custom color" onclick="openColorPicker()" style="font-size:11px">🎨 custom</button>
+        </div>
+
+        <div class="fbar-sep"></div>
+
+        <!-- Highlight / Box -->
+        <span class="fbar-label">Box:</span>
+        <button class="fbtn" title="\colorbox{yellow}{text}" onclick="applyHighlight()">🟡 hl</button>
+        <button class="fbtn" title="\fbox{text}" onclick="wrapFmt('\\fbox{','}')">☐ fbox</button>
+        <button class="fbtn" title="\boxed{} (math)" onclick="wrapFmt('\\boxed{','}')">⊡ boxed</button>
+      </div>
+
+      <textarea id="ed" placeholder="Type LaTeX here...&#10;Example: \vec{F} = m\vec{a}&#10;&#10;Ctrl+Enter to render" spellcheck="false"
+        oninput="onInput()" onkeydown="onKey(event)" onclick="updCursor()" onkeyup="updCursor()"></textarea>
+    </div>
+    <div class="ppanel">
+      <div class="phdr">
+        <span>Preview</span>
+        <div class="rmodes">
+          <button class="rm active" onclick="setRM('auto',this)">Auto</button>
+          <button class="rm" onclick="setRM('inline',this)">Inline</button>
+          <button class="rm" onclick="setRM('block',this)">Block</button>
+        </div>
+      </div>
+      <div class="pcontent" id="eprev">
+        <div class="empty"><div class="big">📐</div>Type LaTeX → Ctrl+Enter to render</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="pview" id="pview">
+  <div class="pleft">
+    <div class="phdr">
+      <span>Paste LaTeX here</span>
+      <div class="acts">
+        <button class="abtn" onclick="clearPaste()">Clear</button>
+      </div>
+    </div>
+    <div class="hint">Full support: \section, \begin{figure*}, \caption, \ref, \cite, $inline$, $$block$$</div>
+    <textarea id="ped" placeholder="Example:&#10;Newton's law: $F = ma$&#10;&#10;Schrödinger equation:&#10;$$i\hbar\frac{\partial \Psi}{\partial t} = \hat{H}\Psi$$" spellcheck="false" oninput="renderPaste()"></textarea>
+  </div>
+  <div class="pright">
+    <div class="phdr"><span>Preview</span></div>
+    <div class="pcontent" id="pprev">
+      <div class="empty"><div class="big">👁</div>Preview will appear here</div>
+    </div>
+  </div>
+</div>
+
+<div class="sbar">
+  <span id="smsg" class="ok">Ready</span>
+  <span id="ccount">0 characters</span>
+</div>
+<div id="toast">Copied!</div>
+
+<!-- MATRIX MODAL -->
+<div class="overlay" id="matModal">
+  <div class="modal">
+    <h3>🔢 Insert Matrix</h3>
+    <div class="mbtabs" id="matTypeTabs">
+      <button class="mbtab active" onclick="selMT('pmatrix',this)">(  ) pmatrix</button>
+      <button class="mbtab" onclick="selMT('bmatrix',this)">[  ] bmatrix</button>
+      <button class="mbtab" onclick="selMT('Bmatrix',this)">{  } Bmatrix</button>
+      <button class="mbtab" onclick="selMT('vmatrix',this)">|  | vmatrix</button>
+      <button class="mbtab" onclick="selMT('Vmatrix',this)">‖  ‖ Vmatrix</button>
+      <button class="mbtab" onclick="selMT('matrix',this)">plain</button>
+    </div>
+    <div class="dim-row">
+      <div><label>Rows</label><input type="number" id="matR" value="2" min="1" max="8" oninput="buildGrid()"></div>
+      <div><label>Cols</label><input type="number" id="matC" value="2" min="1" max="8" oninput="buildGrid()"></div>
+    </div>
+    <label>Fill values (leave blank = auto variable names):</label>
+    <div class="matrix-grid" id="matGrid"></div>
+    <label>Preview:</label>
+    <div class="matprev" id="matPrev"></div>
+    <div class="mfooter">
+      <button onclick="closeModal('matModal')">Cancel</button>
+      <button class="ok" onclick="doInsertMatrix()">Insert into editor</button>
+    </div>
+  </div>
+</div>
+
+<!-- FIGURE MODAL -->
+<div class="overlay" id="figModal">
+  <div class="modal" style="min-width:420px">
+    <h3>🖼 Insert Figure</h3>
+    <div class="mbtabs" id="figTypeTabs">
+      <button class="mbtab active" onclick="selFT('multipanel',this)">★ Multi-panel</button>
+      <button class="mbtab" onclick="selFT('imgfile',this)">Single image</button>
+      <button class="mbtab" onclick="selFT('tikz',this)">TikZ</button>
+      <button class="mbtab" onclick="selFT('pgfplot',this)">pgfplots</button>
+      <button class="mbtab" onclick="selFT('circuit',this)">Circuit</button>
+    </div>
+    <div id="figFields"></div>
+    <div class="mfooter">
+      <button onclick="closeModal('figModal')">Cancel</button>
+      <button class="ok" onclick="doInsertFig()">Insert into editor</button>
+    </div>
+  </div>
+</div>
+
+<!-- EQUATION INPUT MODAL -->
+<div class="overlay" id="eqModal">
+  <div class="modal" style="min-width:420px;max-width:560px">
+    <h3>✏️ Insert LaTeX Equation</h3>
+    <div class="mbtabs" id="eqTypeTabs">
+      <button class="mbtab" onclick="selEqType('block',this)">Block $$...$$</button>
+      <button class="mbtab" onclick="selEqType('inline',this)">Inline $...$</button>
+      <button class="mbtab" onclick="selEqType('align',this)">align env</button>
+      <button class="mbtab active" onclick="selEqType('equation',this)">equation env</button>
+    </div>
+    <label>Quick templates:</label>
+    <div class="eq-tpl-row" id="eqTplRow"></div>
+    <label style="margin-top:8px;display:block">Enter LaTeX:</label>
+    <textarea class="eq-input-area" id="eqInput"
+      placeholder="Example: i\hbar\frac{\partial \Psi}{\partial t} = \hat{H}\Psi"
+      oninput="previewEq()" spellcheck="false"></textarea>
+    <div style="margin-top:6px;display:flex;align-items:center;gap:8px">
+      <span style="font-size:12px;color:var(--t2)">Wrapped as:</span>
+      <span id="eqWrapHint" style="font-family:var(--mono);font-size:11px;color:var(--accent);background:var(--s3);padding:2px 8px;border-radius:4px"></span>
+    </div>
+    <div style="font-size:11px;color:var(--t3);margin-top:8px">Preview:</div>
+    <div class="eq-preview-box" id="eqPreview"><span style="color:var(--t3);font-size:12px">Nothing to preview</span></div>
+    <div class="mfooter">
+      <button onclick="closeModal('eqModal')">Cancel</button>
+      <button class="ok" onclick="doInsertEq()">Insert into editor</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const CATS = {
+  "Mechanics": [
+    {l:"F=ma",c:"F = ma"},
+    {l:"v=u+at",c:"v = u + at"},
+    {l:"s=ut+½at²",c:"s = ut + \\frac{1}{2}at^2"},
+    {l:"KE=½mv²",c:"\\frac{1}{2}mv^2"},
+    {l:"PE=mgh",c:"mgh"},
+    {l:"p=mv",c:"p = mv"},
+    {l:"τ=r×F",c:"\\tau = r \\times F"},
+    {l:"L=Iω",c:"L = I\\omega"},
+    {l:"∑F=0",c:"\\sum \\vec{F} = 0"},
+    {l:"W=F·d",c:"W = \\vec{F} \\cdot \\vec{d}"},
+    {l:"P=W/t",c:"P = \\frac{W}{t}"},
+    {l:"a=v²/r",c:"a = \\frac{v^2}{r}"},
+    {l:"ω=dθ/dt",c:"\\omega = \\frac{d\\theta}{dt}"},
+    {l:"T=2π/ω",c:"T = \\frac{2\\pi}{\\omega}"},
+    {l:"SHM: x=Acos",c:"x = A\\cos(\\omega t + \\varphi)"},
+    {l:"vec F",c:"\\vec{F}"},
+    {l:"∇·F",c:"\\nabla \\cdot \\vec{F}"},
+    {l:"∇×F",c:"\\nabla \\times \\vec{F}"},
+  ],
+  "Gravitation": [
+    {l:"F=Gm₁m₂/r²",c:"F = G\\frac{m_1 m_2}{r^2}"},
+    {l:"g=GM/r²",c:"g = \\frac{GM}{r^2}"},
+    {l:"U=-GMm/r",c:"U = -\\frac{GMm}{r}"},
+    {l:"v_esc",c:"v_{esc} = \\sqrt{\\frac{2GM}{r}}"},
+    {l:"T²=4π²r³/GM",c:"T^2 = \\frac{4\\pi^2 r^3}{GM}"},
+    {l:"Φ=-GM/r",c:"\\Phi = -\\frac{GM}{r}"},
+  ],
+  "Electromagnetism": [
+    {l:"F=qE",c:"\\vec{F} = q\\vec{E}"},
+    {l:"F=qv×B",c:"\\vec{F} = q\\vec{v} \\times \\vec{B}"},
+    {l:"E=kq/r²",c:"E = \\frac{kq}{r^2}"},
+    {l:"V=kq/r",c:"V = \\frac{kq}{r}"},
+    {l:"C=Q/V",c:"C = \\frac{Q}{V}"},
+    {l:"U=½CV²",c:"U = \\frac{1}{2}CV^2"},
+    {l:"∇·E=ρ/ε₀",c:"\\nabla \\cdot \\vec{E} = \\frac{\\rho}{\\varepsilon_0}"},
+    {l:"∇·B=0",c:"\\nabla \\cdot \\vec{B} = 0"},
+    {l:"∇×E=-∂B/∂t",c:"\\nabla \\times \\vec{E} = -\\frac{\\partial \\vec{B}}{\\partial t}"},
+    {l:"∇×B=μ₀J+…",c:"\\nabla \\times \\vec{B} = \\mu_0 \\vec{J} + \\mu_0\\varepsilon_0\\frac{\\partial \\vec{E}}{\\partial t}"},
+    {l:"Φ=BAcosθ",c:"\\Phi = BA\\cos\\theta"},
+    {l:"EMF=-dΦ/dt",c:"\\mathcal{E} = -\\frac{d\\Phi}{dt}"},
+    {l:"V=IR",c:"V = IR"},
+    {l:"P=IV",c:"P = IV"},
+    {l:"Z=√(R²+(XL-XC)²)",c:"Z = \\sqrt{R^2 + (X_L - X_C)^2}"},
+  ],
+  "Optics": [
+    {l:"n=c/v",c:"n = \\frac{c}{v}"},
+    {l:"Snell",c:"n_1\\sin\\theta_1 = n_2\\sin\\theta_2"},
+    {l:"1/f=1/do+1/di",c:"\\frac{1}{f} = \\frac{1}{d_o} + \\frac{1}{d_i}"},
+    {l:"E=hf",c:"E = hf"},
+    {l:"λ=h/p",c:"\\lambda = \\frac{h}{p}"},
+    {l:"c=fλ",c:"c = f\\lambda"},
+    {l:"I=I₀cos²θ",c:"I = I_0\\cos^2\\theta"},
+    {l:"dsinθ=mλ",c:"d\\sin\\theta = m\\lambda"},
+    {l:"Δy=λL/d",c:"\\Delta y = \\frac{\\lambda L}{d}"},
+  ],
+  "Thermodynamics": [
+    {l:"PV=nRT",c:"PV = nRT"},
+    {l:"ΔU=Q-W",c:"\\Delta U = Q - W"},
+    {l:"Q=mcΔT",c:"Q = mc\\Delta T"},
+    {l:"S=k_B lnΩ",c:"S = k_B \\ln\\Omega"},
+    {l:"dS≥0",c:"dS \\geq 0"},
+    {l:"η=1-Tc/Th",c:"\\eta = 1 - \\frac{T_c}{T_h}"},
+    {l:"vrms",c:"v_{rms} = \\sqrt{\\frac{3RT}{M}}"},
+    {l:"p=ρ⟨v²⟩/3",c:"p = \\frac{\\rho \\langle v^2 \\rangle}{3}"},
+    {l:"dQ/dt Fourier",c:"\\frac{dQ}{dt} = -kA\\frac{dT}{dx}"},
+  ],
+  "Quantum": [
+    {l:"HΨ=EΨ",c:"\\hat{H}\\Psi = E\\Psi"},
+    {l:"iℏ∂Ψ/∂t",c:"i\\hbar\\frac{\\partial \\Psi}{\\partial t} = \\hat{H}\\Psi"},
+    {l:"ΔxΔp≥ℏ/2",c:"\\Delta x \\Delta p \\geq \\frac{\\hbar}{2}"},
+    {l:"E_n=-13.6/n²",c:"E_n = -\\frac{13.6}{n^2}\\,\\text{eV}"},
+    {l:"|ψ⟩",c:"|\\psi\\rangle"},
+    {l:"⟨A⟩",c:"\\langle A \\rangle = \\langle\\psi|\\hat{A}|\\psi\\rangle"},
+    {l:"[x,p]=iℏ",c:"[\\hat{x},\\hat{p}] = i\\hbar"},
+    {l:"ψ=Ae^ikx",c:"\\psi = Ae^{ikx}"},
+    {l:"P=|ψ|²",c:"P = |\\psi|^2"},
+    {l:"ℏ",c:"\\hbar"},
+  ],
+  "Relativity": [
+    {l:"E=mc²",c:"E = mc^2"},
+    {l:"E²=(pc)²+(mc²)²",c:"E^2 = (pc)^2 + (mc^2)^2"},
+    {l:"γ",c:"\\gamma = \\frac{1}{\\sqrt{1-v^2/c^2}}"},
+    {l:"t'=γt",c:"t' = \\gamma t"},
+    {l:"L=L₀/γ",c:"L = \\frac{L_0}{\\gamma}"},
+    {l:"ds²",c:"ds^2 = -c^2dt^2 + dx^2 + dy^2 + dz^2"},
+    {l:"G_μν",c:"G_{\\mu\\nu} = \\frac{8\\pi G}{c^4}T_{\\mu\\nu}"},
+    {l:"p=γmv",c:"p = \\gamma mv"},
+  ],
+  "Matrices": [
+    {l:"➕ Build matrix…",c:"__MATRIX__",sp:true},
+    {l:"I₂",c:"\\begin{pmatrix}1&0\\\\0&1\\end{pmatrix}"},
+    {l:"I₃",c:"\\begin{pmatrix}1&0&0\\\\0&1&0\\\\0&0&1\\end{pmatrix}"},
+    {l:"2×2",c:"\\begin{pmatrix}a&b\\\\c&d\\end{pmatrix}"},
+    {l:"3×3",c:"\\begin{pmatrix}a&b&c\\\\d&e&f\\\\g&h&i\\end{pmatrix}"},
+    {l:"det 2×2",c:"\\det\\begin{pmatrix}a&b\\\\c&d\\end{pmatrix} = ad - bc"},
+    {l:"A⁻¹",c:"A^{-1} = \\frac{1}{ad-bc}\\begin{pmatrix}d&-b\\\\-c&a\\end{pmatrix}"},
+    {l:"Pauli σₓ",c:"\\sigma_x = \\begin{pmatrix}0&1\\\\1&0\\end{pmatrix}"},
+    {l:"Pauli σᵧ",c:"\\sigma_y = \\begin{pmatrix}0&-i\\\\i&0\\end{pmatrix}"},
+    {l:"Pauli σᵤ",c:"\\sigma_z = \\begin{pmatrix}1&0\\\\0&-1\\end{pmatrix}"},
+    {l:"col vec",c:"\\begin{pmatrix}x\\\\y\\\\z\\end{pmatrix}"},
+    {l:"row vec",c:"\\begin{pmatrix}x & y & z\\end{pmatrix}"},
+    {l:"diag",c:"\\text{diag}(\\lambda_1, \\lambda_2, \\lambda_3)"},
+    {l:"Tr(A)",c:"\\text{Tr}(A) = \\sum_i A_{ii}"},
+  ],
+  "Figure": [
+    {l:"➕ Build figure…",c:"__FIGURE__",sp:true},
+    {l:"figure env",c:"\\begin{figure}[h]\n  \\centering\n  % content\n  \\caption{Caption}\n  \\label{fig:label}\n\\end{figure}"},
+    {l:"tikzpicture",c:"\\begin{tikzpicture}\n  \\draw[->] (0,0) -- (4,0) node[right]{$x$};\n  \\draw[->] (0,0) -- (0,3) node[above]{$y$};\n\\end{tikzpicture}"},
+    {l:"pgfplots",c:"\\begin{tikzpicture}\n\\begin{axis}[xlabel=$x$,ylabel=$f(x)$,grid=major]\n  \\addplot {x^2};\n\\end{axis}\n\\end{tikzpicture}"},
+    {l:"vector arrow",c:"\\draw[->,thick,blue] (0,0) -- (2,1) node[right]{$\\vec{v}$};"},
+    {l:"circle arc",c:"\\draw (0,0) circle (1.5cm);"},
+    {l:"node box",c:"\\node[draw,rectangle] at (0,0) {Label};"},
+    {l:"includegraphics",c:"\\includegraphics[width=0.8\\textwidth]{filename.png}"},
+    {l:"subfigure ×2",c:"\\begin{figure}[h]\n  \\centering\n  \\begin{subfigure}[b]{0.45\\textwidth}\n    \\centering\n    \\includegraphics[width=\\textwidth]{fig1.png}\n    \\caption{Figure a}\n  \\end{subfigure}\n  \\hfill\n  \\begin{subfigure}[b]{0.45\\textwidth}\n    \\centering\n    \\includegraphics[width=\\textwidth]{fig2.png}\n    \\caption{Figure b}\n  \\end{subfigure}\n  \\caption{Main caption}\n  \\label{fig:both}\n\\end{figure}"},
+  ],
+  "Math & Symbols": [
+    {l:"∫",c:"\\int"},
+    {l:"∫∫",c:"\\iint"},
+    {l:"∮",c:"\\oint"},
+    {l:"∂/∂x",c:"\\frac{\\partial}{\\partial x}"},
+    {l:"d/dx",c:"\\frac{d}{dx}"},
+    {l:"∇",c:"\\nabla"},
+    {l:"∑",c:"\\sum_{i=1}^{n}"},
+    {l:"∏",c:"\\prod_{i=1}^{n}"},
+    {l:"lim",c:"\\lim_{x \\to 0}"},
+    {l:"√",c:"\\sqrt{}"},
+    {l:"ⁿ√",c:"\\sqrt[n]{}"},
+    {l:"frac",c:"\\frac{}{}"},
+    {l:"vec",c:"\\vec{}"},
+    {l:"hat",c:"\\hat{}"},
+    {l:"dot",c:"\\dot{}"},
+    {l:"ddot",c:"\\ddot{}"},
+    {l:"overline",c:"\\overline{}"},
+    {l:"underbrace",c:"\\underbrace{}_{}"},
+    {l:"α β γ δ",c:"\\alpha, \\beta, \\gamma, \\delta"},
+    {l:"ε ζ η θ",c:"\\varepsilon, \\zeta, \\eta, \\theta"},
+    {l:"λ μ ν ξ",c:"\\lambda, \\mu, \\nu, \\xi"},
+    {l:"π ρ σ τ",c:"\\pi, \\rho, \\sigma, \\tau"},
+    {l:"φ ψ ω",c:"\\varphi, \\psi, \\omega"},
+    {l:"Γ Δ Σ Ω",c:"\\Gamma, \\Delta, \\Sigma, \\Omega"},
+    {l:"± × ÷",c:"\\pm, \\times, \\div"},
+    {l:"≤ ≥ ≠ ≈",c:"\\leq, \\geq, \\neq, \\approx"},
+    {l:"∝ ∞",c:"\\propto, \\infty"},
+    {l:"→ ⇒ ⟺",c:"\\rightarrow, \\Rightarrow, \\Leftrightarrow"},
+    {l:"begin{align}",c:"\\begin{align}\n  &= \\\\\n  &= \n\\end{align}"},
+    {l:"begin{cases}",c:"\\begin{cases} a & x>0 \\\\ b & x\\leq 0 \\end{cases}"},
+    {l:"text{}",c:"\\text{}"},
+    {l:"_{} ^{}",c:"_{} ^{}"},
+  ],
+  "Constants": [
+    {l:"c (light)",c:"c = 3 \\times 10^8 \\text{ m/s}"},
+    {l:"h (Planck)",c:"h = 6.626 \\times 10^{-34} \\text{ J\\cdot s}"},
+    {l:"ℏ",c:"\\hbar = 1.055 \\times 10^{-34} \\text{ J\\cdot s}"},
+    {l:"k_B",c:"k_B = 1.38 \\times 10^{-23} \\text{ J/K}"},
+    {l:"N_A",c:"N_A = 6.022 \\times 10^{23} \\text{ mol}^{-1}"},
+    {l:"G",c:"G = 6.674 \\times 10^{-11} \\text{ N\\cdot m}^2\\text{kg}^{-2}"},
+    {l:"e",c:"e = 1.602 \\times 10^{-19} \\text{ C}"},
+    {l:"m_e",c:"m_e = 9.109 \\times 10^{-31} \\text{ kg}"},
+    {l:"ε₀",c:"\\varepsilon_0 = 8.854 \\times 10^{-12} \\text{ F/m}"},
+    {l:"μ₀",c:"\\mu_0 = 4\\pi \\times 10^{-7} \\text{ T\\cdot m/A}"},
+    {l:"R (gas)",c:"R = 8.314 \\text{ J/(mol\\cdot K)}"},
+    {l:"σ (Stefan)",c:"\\sigma = 5.67 \\times 10^{-8} \\text{ W m}^{-2}\\text{K}^{-4}"},
+  ],
+};
+
+let curCat = Object.keys(CATS)[0];
+let rmode = 'auto';
+let matType = 'pmatrix';
+let figType = 'multipanel';
+
+// ── TOOLBAR ──────────────────────────────────────────────────────────────────
+function buildToolbar() {
+  const el = document.getElementById('ctabs');
+  el.innerHTML = '';
+  Object.keys(CATS).forEach(cat => {
+    const b = document.createElement('button');
+    b.className = 'ctab' + (cat===curCat?' active':'');
+    b.textContent = cat;
+    b.onclick = () => selCat(cat);
+    el.appendChild(b);
+  });
+  renderBtns();
+}
+function renderBtns() {
+  const el = document.getElementById('bgrp');
+  el.innerHTML = '';
+  CATS[curCat].forEach(item => {
+    const b = document.createElement('button');
+    b.className = 'sbtn' + (item.sp?' special':'');
+    b.textContent = item.l;
+    b.title = item.c === '__MATRIX__' ? 'Open matrix builder' : item.c === '__FIGURE__' ? 'Open figure builder' : item.c;
+    b.onclick = () => {
+      if (item.c==='__MATRIX__') return openModal('matModal');
+      if (item.c==='__FIGURE__') return openModal('figModal');
+      insert(item.c);
+    };
+    el.appendChild(b);
+  });
+}
+function selCat(cat) {
+  curCat = cat;
+  document.querySelectorAll('.ctab').forEach(b=>b.classList.toggle('active',b.textContent===cat));
+  renderBtns();
+}
+
+// ── EDITOR ───────────────────────────────────────────────────────────────────
+function insert(code) {
+  const ta = document.getElementById('ed');
+  const s=ta.selectionStart, e=ta.selectionEnd;
+  ta.value = ta.value.slice(0,s)+code+ta.value.slice(e);
+  ta.selectionStart = ta.selectionEnd = s+code.length;
+  ta.focus(); onInput();
+}
+function onKey(ev) {
+  if (ev.ctrlKey && ev.key==='Enter') { ev.preventDefault(); renderEditor(); }
+  if (ev.key==='Tab') { ev.preventDefault(); insert('  '); }
+}
+function updCursor() {
+  const ta=document.getElementById('ed');
+  const lines=ta.value.slice(0,ta.selectionStart).split('\n');
+  document.getElementById('cursor').textContent=`Line ${lines.length}, Col ${lines[lines.length-1].length+1}`;
+  document.getElementById('ccount').textContent=ta.value.length+' chars';
+}
+function onInput() {
+  updCursor();
+  if (rmode==='auto') { clearTimeout(window._ar); window._ar=setTimeout(renderEditor,500); }
+}
+function setRM(m,btn) {
+  rmode=m;
+  document.querySelectorAll('.rm').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderEditor();
+}
+
+// ── RENDER (KaTeX) ────────────────────────────────────────────────────────────
+function renderK(latex, display, container) {
+  try {
+    katex.render(latex, container, {
+      displayMode: display,
+      throwOnError: false,   // show error inline, never throw
+      macros: {"\\R":"\\mathbb{R}","\\N":"\\mathbb{N}","\\Z":"\\mathbb{Z}"}
+    });
+    // check if KaTeX put an error span inside
+    return !container.querySelector('.katex-error');
+  } catch(e) {
+    container.innerHTML = `<span style="color:var(--red);font-size:12px">⚠ ${e.message}</span>`;
+    return false;
+  }
+}
+
+// Detect if text looks like a LaTeX document (has structural commands)
+function isDocumentLatex(code) {
+  return /\\(section|subsection|subsubsection|begin\{figure|begin\{table|begin\{itemize|begin\{enumerate|documentclass|usepackage|maketitle|chapter)\b/.test(code);
+}
+
+function renderEditor() {
+  const code = document.getElementById('ed').value.trim();
+  const el = document.getElementById('eprev');
+  const msg = document.getElementById('smsg');
+  if (!code) {
+    el.innerHTML='<div class="empty"><div class="big">📐</div>Type LaTeX → Ctrl+Enter to render</div>';
+    return;
+  }
+  // If it looks like a document, use the document renderer instead
+  if (isDocumentLatex(code)) {
+    const wrap = document.createElement('div');
+    wrap.className='pinner';
+    wrap.innerHTML = latexToHtml(code);
+    wrap.querySelectorAll('.math-inline').forEach(span => {
+      try { katex.render(span.dataset.tex, span, {displayMode:false,throwOnError:false}); } catch(e){}
+    });
+    wrap.querySelectorAll('.math-block').forEach(div => {
+      try { katex.render(div.dataset.tex, div, {displayMode:true,throwOnError:false}); } catch(e){}
+    });
+    el.innerHTML=''; el.appendChild(wrap);
+    msg.textContent='Document render OK ✓'; msg.className='ok';
+    return;
+  }
+  // Pure math render
+  const wrap = document.createElement('div'); wrap.className='pinner';
+  const block = document.createElement('div'); block.className='mb';
+  wrap.appendChild(block); el.innerHTML=''; el.appendChild(wrap);
+  const isBlock = rmode!=='inline';
+  const ok = renderK(code, isBlock, block);
+  msg.textContent = ok?'Render OK ✓':'LaTeX error';
+  msg.className = ok?'ok':'err';
+}
+
+// ── PASTE RENDERER (full LaTeX document awareness) ────────────────────────────
+
+function renderPaste() {
+  const code = document.getElementById('ped').value;
+  const el = document.getElementById('pprev');
+  if (!code.trim()) {
+    el.innerHTML='<div class="empty"><div class="big">👁</div>Preview will appear here</div>';
+    return;
+  }
+  let htmlStr;
+  try {
+    htmlStr = latexToHtml(code);
+  } catch(e) {
+    el.innerHTML=`<div style="color:var(--red);font-size:13px;padding:16px">Parser error: ${e.message}</div>`;
+    return;
+  }
+  const wrap = document.createElement('div');
+  wrap.className='pinner';
+  wrap.innerHTML = htmlStr;
+  // Render math placeholders with KaTeX
+  wrap.querySelectorAll('.math-inline').forEach(span => {
+    try { katex.render(span.dataset.tex, span, {displayMode:false,throwOnError:false}); }
+    catch(e) { span.textContent = span.dataset.tex; }
+  });
+  wrap.querySelectorAll('.math-block').forEach(div => {
+    try { katex.render(div.dataset.tex, div, {displayMode:true,throwOnError:false}); }
+    catch(e) { div.textContent = div.dataset.tex; }
+  });
+  el.innerHTML=''; el.appendChild(wrap);
+}
+
+// Convert LaTeX source → HTML string (structural commands → styled HTML, math → placeholder spans)
+function latexToHtml(src) {
+  // Step 1: protect math regions so structural replacements don't touch them
+  const mathSlots = [];
+  function stash(tex, display) {
+    const id = mathSlots.length;
+    mathSlots.push({tex, display});
+    return `\x00MATH${id}\x00`;
+  }
+
+  // Protect \[ ... \] (display)
+  src = src.replace(/\\\[([\s\S]*?)\\\]/g, (_, t) => stash(t.trim(), true));
+  // Protect $$ ... $$ (display)
+  src = src.replace(/\$\$([\s\S]*?)\$\$/g, (_, t) => stash(t.trim(), true));
+  // Protect \( ... \) (inline)
+  src = src.replace(/\\\(([\s\S]*?)\\\)/g, (_, t) => stash(t.trim(), false));
+  // Protect $ ... $ (inline) — careful: skip $$ already handled
+  src = src.replace(/\$([^$\n]+?)\$/g, (_, t) => stash(t.trim(), false));
+
+  // Step 2: handle \begin{figure*} / \begin{figure} environments — render as a styled box
+  src = src.replace(/\\begin\{figure\*?\}(\[.*?\])?([\s\S]*?)\\end\{figure\*?\}/g, (_, pos, body) => {
+    // extract \includegraphics, \caption, \label from body
+    const capMatch = body.match(/\\caption\{([\s\S]*?)\}(?=\s*\\label|\s*\\end|\s*$)/);
+    const lblMatch = body.match(/\\label\{([^}]+)\}/);
+    const imgMatch = body.match(/\\includegraphics(?:\[[^\]]*\])?\{([^}]+)\}/);
+    const caption = capMatch ? capMatch[1] : '';
+    const label   = lblMatch ? lblMatch[1] : '';
+    const imgfile = imgMatch ? imgMatch[1] : '';
+    const isWide  = _.includes('figure*');
+    return `\x00FIGURE|${isWide?1:0}|${escAttr(imgfile)}|${escAttr(caption)}|${escAttr(label)}\x00`;
+  });
+
+  // Step 3: structural → HTML
+  // Sections / subsections
+  src = src.replace(/\\subsubsection\{([^}]+)\}/g, (_, t) => `\x00H3|${t}\x00`);
+  src = src.replace(/\\subsection\{([^}]+)\}/g,    (_, t) => `\x00H2|${t}\x00`);
+  src = src.replace(/\\section\{([^}]+)\}/g,       (_, t) => `\x00H1|${t}\x00`);
+
+  // Text formatting
+  src = src.replace(/\\textbf\{([^}]+)\}/g,   '<strong>$1</strong>');
+  src = src.replace(/\\textit\{([^}]+)\}/g,   '<em>$1</em>');
+  src = src.replace(/\\emph\{([^}]+)\}/g,     '<em>$1</em>');
+  src = src.replace(/\\texttt\{([^}]+)\}/g,   '<code>$1</code>');
+  src = src.replace(/\\underline\{([^}]+)\}/g,'<u>$1</u>');
+
+  // Special chars & accents
+  src = src.replace(/\\'\{([a-zA-Z])\}/g, (_, c) => ({a:'á',e:'é',i:'í',o:'ó',u:'ú',A:'Á',E:'É',I:'Í',O:'Ó',U:'Ú'}[c]||c));
+  src = src.replace(/\\`\{([a-zA-Z])\}/g, (_, c) => ({a:'à',e:'è',i:'ì',o:'ò',u:'ù'}[c]||c));
+  src = src.replace(/\\\"\{([a-zA-Z])\}/g,(_, c) => ({a:'ä',e:'ë',i:'ï',o:'ö',u:'ü',A:'Ä',O:'Ö',U:'Ü'}[c]||c));
+  src = src.replace(/\\~\{([a-zA-Z])\}/g, (_, c) => ({a:'ã',n:'ñ',o:'õ'}[c]||c));
+  src = src.replace(/\\\^\{([a-zA-Z])\}/g,(_, c) => ({a:'â',e:'ê',i:'î',o:'ô',u:'û'}[c]||c));
+  src = src.replace(/\\c\{([cC])\}/g,     (_, c) => c==='c'?'ç':'Ç');
+  // moir\'e style (outside braces)
+  src = src.replace(/moir\\'\{e\}/g, 'moiré');
+  src = src.replace(/moir\\'e/g,     'moiré');
+
+  // Dashes & quotes
+  src = src.replace(/---/g, '—');
+  src = src.replace(/--/g,  '–');
+  src = src.replace(/``/g,  '\u201C');
+  src = src.replace(/''/g,  '\u201D');
+  src = src.replace(/`/g,   '\u2018');
+
+  // Refs & labels (show as badge)
+  src = src.replace(/\\ref\{([^}]+)\}/g,    '<span class="ref-badge">ref:$1</span>');
+  src = src.replace(/\\eqref\{([^}]+)\}/g,  '<span class="ref-badge">eq:$1</span>');
+  src = src.replace(/\\cite\{([^}]+)\}/g,   '<span class="cite-badge">[$1]</span>');
+  src = src.replace(/\\label\{([^}]+)\}/g,  '<span class="lbl-badge">label:$1</span>');
+
+  // Lists
+  src = src.replace(/\\begin\{itemize\}([\s\S]*?)\\end\{itemize\}/g, (_, body) => {
+    const items = body.split('\\item').filter(s=>s.trim());
+    return '<ul class="ltx-ul">'+items.map(s=>`<li>${s.trim()}</li>`).join('')+'</ul>';
+  });
+  src = src.replace(/\\begin\{enumerate\}([\s\S]*?)\\end\{enumerate\}/g, (_, body) => {
+    const items = body.split('\\item').filter(s=>s.trim());
+    return '<ol class="ltx-ol">'+items.map(s=>`<li>${s.trim()}</li>`).join('')+'</ol>';
+  });
+
+  // Equation environments → display math
+  src = src.replace(/\\begin\{(equation\*?|align\*?|gather\*?|multline\*?)\}([\s\S]*?)\\end\{\1\}/g,
+    (_, env, body) => stash(body.trim(), true));
+
+  // Strip remaining unknown \commands (that take no arg or simple ones)
+  src = src.replace(/\\(centering|noindent|par|medskip|bigskip|smallskip|newline|hfill|vspace\{[^}]*\}|hspace\{[^}]*\}|vfill|clearpage|pagebreak|raggedright|raggedleft|centering)\b/g, '');
+
+  // Tilde (non-breaking space) — but not in math (already stashed)
+  src = src.replace(/~/g, '\u00A0');
+
+  // Step 4: paragraph splitting on blank lines
+  const lines = src.split('\n');
+  let html = '';
+  let para = '';
+  let inPara = false;
+
+  function flushPara() {
+    const t = para.trim();
+    if (!t) { para=''; return; }
+    html += `<p class="ltx-p">${t}</p>`;
+    para = '';
+  }
+
+  for (let i=0; i<lines.length; i++) {
+    const line = lines[i];
+
+    // Heading tokens
+    const h1m = line.match(/^\x00H1\|(.+)\x00$/);
+    const h2m = line.match(/^\x00H2\|(.+)\x00$/);
+    const h3m = line.match(/^\x00H3\|(.+)\x00$/);
+    const figm = line.match(/^\x00FIGURE\|([01])\|([^\|]*)\|([^\|]*)\|([^\|]*)\x00$/);
+
+    if (h1m||h2m||h3m||figm) {
+      flushPara();
+      if (h1m) html += `<h2 class="ltx-h1">${h1m[1]}</h2>`;
+      else if (h2m) html += `<h3 class="ltx-h2">${h2m[1]}</h3>`;
+      else if (h3m) html += `<h4 class="ltx-h3">${h3m[1]}</h4>`;
+      else if (figm) {
+        const [,wide,img,cap,lbl] = figm;
+        html += buildFigureHtml(wide==='1', unescAttr(img), unescAttr(cap), unescAttr(lbl));
+      }
+      continue;
+    }
+
+    if (line.trim()==='') {
+      flushPara();
+    } else {
+      para += (para?'\n':'') + line;
+    }
+  }
+  flushPara();
+
+  // Step 5: restore math placeholders
+  html = html.replace(/\x00MATH(\d+)\x00/g, (_, id) => {
+    const {tex, display} = mathSlots[id];
+    if (display) return `<div class="math-block" data-tex="${escAttr(tex)}"></div>`;
+    return `<span class="math-inline" data-tex="${escAttr(tex)}"></span>`;
+  });
+  // Restore any figure placeholders that ended up inside paragraphs
+  html = html.replace(/\x00FIGURE\|([01])\|([^\|]*)\|([^\|]*)\|([^\|]*)\x00/g, (_, wide, img, cap, lbl) =>
+    buildFigureHtml(wide==='1', unescAttr(img), unescAttr(cap), unescAttr(lbl))
+  );
+
+  return html;
+}
+
+function buildFigureHtml(wide, imgfile, caption, label) {
+  const imgHtml = imgfile
+    ? `<div class="fig-img-placeholder"><span class="fig-img-icon">🖼</span><span class="fig-img-name">${escH(imgfile)}</span></div>`
+    : '';
+  const capHtml = caption ? `<div class="fig-caption"><strong>Figure.</strong> <span class="fig-cap-content">${caption}</span></div>` : '';
+  const lblHtml = label ? `<div class="fig-label">\\label{${escH(label)}}</div>` : '';
+  return `<figure class="ltx-figure${wide?' ltx-figure-wide':''}">
+  ${imgHtml}${capHtml}${lblHtml}
+</figure>`;
+}
+
+function escAttr(s){ return s.replace(/\|/g,'\x01').replace(/"/g,'&quot;'); }
+function unescAttr(s){ return s.replace(/\x01/g,'|'); }
+
+function splitLatex(text) {
+  // kept for legacy use
+  const res=[]; let i=0;
+  while(i<text.length) {
+    if(text[i]==='$'&&text[i+1]==='$') {
+      const end=text.indexOf('$$',i+2);
+      if(end===-1){res.push({type:'text',content:text.slice(i)});break;}
+      res.push({type:'block',content:text.slice(i+2,end)});i=end+2;
+    } else if(text[i]==='$') {
+      const end=text.indexOf('$',i+1);
+      if(end===-1){res.push({type:'text',content:text.slice(i)});break;}
+      res.push({type:'inline',content:text.slice(i+1,end)});i=end+1;
+    } else {
+      let j=i; while(j<text.length&&text[j]!=='$')j++;
+      if(j>i)res.push({type:'text',content:text.slice(i,j)});i=j;
+    }
+  }
+  return res;
+}
+function escH(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+// ── MODAL ────────────────────────────────────────────────────────────────────
+function openModal(id) {
+  document.getElementById(id).classList.add('open');
+  if(id==='matModal') buildGrid();
+  if(id==='figModal') buildFigFields();
+}
+function closeModal(id){document.getElementById(id).classList.remove('open');}
+document.querySelectorAll('.overlay').forEach(o=>o.addEventListener('click',e=>{if(e.target===o)o.classList.remove('open');}));
+
+// ── MATRIX ───────────────────────────────────────────────────────────────────
+function selMT(t,btn) {
+  matType=t;
+  document.querySelectorAll('#matTypeTabs .mbtab').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  updateMatPreview();
+}
+function buildGrid() {
+  const r=Math.min(8,Math.max(1,parseInt(document.getElementById('matR').value)||2));
+  const c=Math.min(8,Math.max(1,parseInt(document.getElementById('matC').value)||2));
+  const g=document.getElementById('matGrid');
+  g.style.gridTemplateColumns=`repeat(${c},auto)`;
+  g.innerHTML='';
+  for(let i=0;i<r;i++) for(let j=0;j<c;j++) {
+    const inp=document.createElement('input');
+    inp.className='mcell'; inp.type='text';
+    inp.placeholder=`a_${i+1}${j+1}`; inp.dataset.r=i; inp.dataset.c=j;
+    inp.oninput=updateMatPreview;
+    g.appendChild(inp);
+  }
+  updateMatPreview();
+}
+function getMatrixCode() {
+  const r=parseInt(document.getElementById('matR').value)||2;
+  const c=parseInt(document.getElementById('matC').value)||2;
+  const cells=document.querySelectorAll('#matGrid .mcell');
+  const rows=[];
+  for(let i=0;i<r;i++){
+    const row=[];
+    for(let j=0;j<c;j++){
+      const inp=cells[i*c+j];
+      row.push(inp&&inp.value?inp.value:`a_{${i+1}${j+1}}`);
+    }
+    rows.push(row.join(' & '));
+  }
+  return `\\begin{${matType}}\n${rows.join(' \\\\\\\\\n')}\n\\end{${matType}}`;
+}
+function updateMatPreview() {
+  const prev=document.getElementById('matPrev');
+  const code=getMatrixCode();
+  renderK(code,true,prev);
+}
+function doInsertMatrix(){
+  const code=getMatrixCode();
+  closeModal('matModal');
+  insert(code);
+}
+
+// ── FIGURE ────────────────────────────────────────────────────────────────────
+
+// Placement presets
+const PLACEMENTS = ['[!htbp]','[htbp]','[h]','[t]','[b]','[p]','[H]'];
+
+// Multi-panel state
+let mpPanels = [
+  {file:'Figures/fig_a.pdf', subcap:'Subcaption a', width:'0.32'},
+  {file:'Figures/fig_b.pdf', subcap:'Subcaption b', width:'0.32'},
+  {file:'Figures/fig_c.pdf', subcap:'Subcaption c', width:'0.32'},
+];
+
+function selFT(t,btn) {
+  figType=t;
+  document.querySelectorAll('#figTypeTabs .mbtab').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  buildFigFields();
+}
+
+function buildFigFields() {
+  const el=document.getElementById('figFields');
+  if (figType==='multipanel') { buildMultiPanelUI(el); return; }
+  const tpl=FIG[figType];
+  el.innerHTML='';
+  // shared: env type + placement
+  el.innerHTML=`
+    <div class="mp-row" style="margin-bottom:8px">
+      <div><label>Figure type</label>
+        <select id="fenv" style="width:130px">
+          <option value="figure">figure (1 col)</option>
+          <option value="figure*">figure* (2 col)</option>
+        </select>
+      </div>
+      <div><label>Placement</label>
+        <select id="fplacement" style="width:100px">
+          ${PLACEMENTS.map(p=>`<option value="${p}">${p}</option>`).join('')}
+        </select>
+      </div>
+      <div><label>Path prefix</label>
+        <input type="text" id="fpath" value="Figures/" style="width:100px">
+      </div>
+    </div>
+  `+tpl.fields.map(f=>`<label>${f.label}</label><input type="text" id="${f.id}" value="${f.def.replace(/"/g,'&quot;')}">`).join('');
+}
+
+function getEnv(){
+  const e=document.getElementById('fenv'); return e?e.value:'figure';
+}
+function getPlacement(){
+  const e=document.getElementById('fplacement'); return e?e.value:'[!htbp]';
+}
+function getPath(){
+  const e=document.getElementById('fpath'); return e?e.value:'';
+}
+
+// ── MULTI-PANEL UI ────────────────────────────────────────────────────────────
+function buildMultiPanelUI(el) {
+  el.innerHTML=`
+    <div class="mp-row">
+      <div><label>Figure type</label>
+        <select id="fenv" style="width:130px">
+          <option value="figure*" selected>figure* (2 col)</option>
+          <option value="figure">figure (1 col)</option>
+        </select>
+      </div>
+      <div><label>Placement</label>
+        <select id="fplacement" style="width:105px">
+          ${PLACEMENTS.map(p=>`<option value="${p}"${p==='[!htbp]'?' selected':''}>${p}</option>`).join('')}
+        </select>
+      </div>
+      <div><label>Path prefix</label>
+        <input type="text" id="fpath" value="Figures/" style="width:90px">
+      </div>
+    </div>
+    <div class="mp-row" style="margin-bottom:4px">
+      <div><label>Separator</label>
+        <select id="fsep" style="width:130px">
+          <option value="\\hfill">\\hfill (evenly spaced)</option>
+          <option value="\\quad">\\quad (small gap)</option>
+          <option value="%newline">New row (\\\\)</option>
+          <option value="">Side by side</option>
+        </select>
+      </div>
+      <div><label>Panel badge</label>
+        <select id="fbadge" style="width:130px">
+          <option value="tilde">(a)~ (b)~ … auto</option>
+          <option value="none">None</option>
+          <option value="manual">Manual in subcap</option>
+        </select>
+      </div>
+    </div>
+    <div style="font-size:11px;color:var(--t3);margin-bottom:6px">Panels — click + to add:</div>
+    <div class="panel-list" id="panelList"></div>
+    <button class="add-panel-btn" onclick="addPanel()">+ Add panel</button>
+    <label style="margin-top:10px">Main caption (inline LaTeX OK):</label>
+    <textarea class="cap-textarea" id="fmaincap" rows="3">${defaultMainCap()}</textarea>
+    <label>Label</label>
+    <input type="text" id="flbl" value="fig:multipanel" style="width:100%;padding:5px 8px;border-radius:4px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:12px;font-family:var(--mono);outline:none">
+  `;
+  renderPanelList();
+}
+
+function defaultMainCap(){
+  return 'Local strain tensor components across the moir\\\'\\{e\\} unit cell for (a)~graphene, (b)~h-BN, and (c)~MoS$_2$ at $\\\\theta \\\\approx 0.93^\\\\circ$.';
+}
+
+function renderPanelList(){
+  const el=document.getElementById('panelList');
+  if(!el) return;
+  const letters='abcdefghijklmnop';
+  el.innerHTML=mpPanels.map((p,i)=>`
+    <div class="panel-item" data-i="${i}">
+      <div class="panel-item-hdr">
+        <span class="panel-badge">(${letters[i]})</span>
+        <span style="font-size:11px;color:var(--t3)">Panel ${i+1}</span>
+        <button class="panel-del" onclick="removePanel(${i})">✕</button>
+      </div>
+      <div class="panel-fields">
+        <div class="full"><label>File (path prefix auto-prepended)</label>
+          <input type="text" value="${p.file}" oninput="mpPanels[${i}].file=this.value" placeholder="Figures/name.pdf"></div>
+        <div><label>Width (fraction)</label>
+          <input type="text" value="${p.width}" oninput="mpPanels[${i}].width=this.value" placeholder="0.32" style="width:80px"></div>
+        <div><label>Sub-caption</label>
+          <input type="text" value="${p.subcap}" oninput="mpPanels[${i}].subcap=this.value" placeholder="Subcaption"></div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function addPanel(){
+  const letters='abcdefghijklmnop';
+  const i=mpPanels.length;
+  mpPanels.push({file:`Figures/fig_${letters[i]||i+1}.pdf`,subcap:`Subcaption ${letters[i]||i+1}`,width:'0.32'});
+  renderPanelList();
+}
+function removePanel(i){
+  if(mpPanels.length<=1) return;
+  mpPanels.splice(i,1);
+  renderPanelList();
+}
+
+// ── BUILD MULTI-PANEL CODE ────────────────────────────────────────────────────
+function buildMultiPanel(){
+  const env = document.getElementById('fenv').value||'figure*';
+  const placement = document.getElementById('fplacement').value||'[!htbp]';
+  const pathPfx = document.getElementById('fpath').value||'';
+  const sep = document.getElementById('fsep').value;
+  const badge = document.getElementById('fbadge').value;
+  const maincap = document.getElementById('fmaincap').value;
+  const lbl = document.getElementById('flbl').value||'fig:multipanel';
+  const letters='abcdefghijklmnop';
+
+  // read latest values from DOM (user may have typed without triggering oninput)
+  document.querySelectorAll('#panelList .panel-item').forEach((item,i)=>{
+    const inputs=item.querySelectorAll('input');
+    if(inputs[0]) mpPanels[i].file=inputs[0].value;
+    if(inputs[1]) mpPanels[i].width=inputs[1].value;
+    if(inputs[2]) mpPanels[i].subcap=inputs[2].value;
+  });
+
+  const subfigs = mpPanels.map((p,i)=>{
+    const w = p.width||'0.32';
+    // strip path prefix from file if user already included it, to avoid doubling
+    let filepath = p.file;
+    if (pathPfx && filepath.startsWith(pathPfx)) filepath=filepath.slice(pathPfx.length);
+    const fullpath = pathPfx ? `${pathPfx}${filepath}` : filepath;
+
+    let subcapText = p.subcap;
+    if (badge==='tilde') {
+      // prepend (a)~ only if not already present
+      if (!/^\([a-z]\)/.test(subcapText.trim())) subcapText=`(${letters[i]})~${subcapText}`;
+    }
+
+    return `  \\begin{subfigure}[b]{${w}\\textwidth}\n    \\centering\n    \\includegraphics[width=\\textwidth]{${fullpath}}\n    \\caption{${subcapText}}\n    \\label{${lbl.replace('fig:','fig:')}${letters[i]}}\n  \\end{subfigure}`;
+  });
+
+  let joiner;
+  if (sep==='%newline') joiner='\n  \\\\\n';
+  else if (sep==='') joiner='\n';
+  else joiner=`\n  ${sep}\n`;
+
+  return `\\begin{${env}}${placement}\n\\centering\n${subfigs.join(joiner)}\n\\caption{${maincap}}\n\\label{${lbl}}\n\\end{${env}}`;
+}
+
+// ── SIMPLE FIG TEMPLATES ──────────────────────────────────────────────────────
+const FIG = {
+  imgfile: {
+    fields:[
+      {id:'ff',label:'Image filename',def:'image.pdf'},
+      {id:'fw2',label:'Width',def:'1.0\\textwidth'},
+      {id:'fcap',label:'Caption',def:'Figure description'},
+      {id:'flbl',label:'Label',def:'fig:img'},
+    ],
+    build(v,env,pl,pfx){
+      const fp=(pfx||'')+v.ff;
+      return `\\begin{${env||'figure'}}${pl||'[!htbp]'}\n  \\centering\n  \\includegraphics[width=${v.fw2||'1.0\\textwidth'}]{${fp}}\n  \\caption{${v.fcap||'Caption'}}\n  \\label{${v.flbl||'fig:img'}}\n\\end{${env||'figure'}}`;
+    }
+  },
+  tikz: {
+    fields:[
+      {id:'fcap',label:'Caption',def:'TikZ figure'},
+      {id:'flbl',label:'Label',def:'fig:tikz'},
+    ],
+    build(v,env,pl){return `\\begin{${env||'figure'}}${pl||'[!htbp]'}\n  \\centering\n  \\begin{tikzpicture}\n    \\draw[->, thick] (0,0) -- (4,0) node[right]{$x$};\n    \\draw[->, thick] (0,0) -- (0,3) node[above]{$y$};\n    % Add content here\n  \\end{tikzpicture}\n  \\caption{${v.fcap||'Caption'}}\n  \\label{${v.flbl||'fig:tikz'}}\n\\end{${env||'figure'}}`;
+    }
+  },
+  pgfplot: {
+    fields:[
+      {id:'fxl',label:'X axis label',def:'$x$'},
+      {id:'fyl',label:'Y axis label',def:'$f(x)$'},
+      {id:'fexpr',label:'Expression',def:'x^2'},
+      {id:'fxmin',label:'x min',def:'-3'},
+      {id:'fxmax',label:'x max',def:'3'},
+      {id:'fcap',label:'Caption',def:'Plot'},
+      {id:'flbl',label:'Label',def:'fig:plot'},
+    ],
+    build(v,env,pl){return `\\begin{${env||'figure'}}${pl||'[!htbp]'}\n  \\centering\n  \\begin{tikzpicture}\n  \\begin{axis}[\n    xlabel={${v.fxl||'$x$'}}, ylabel={${v.fyl||'$f(x)$'}},\n    domain=${v.fxmin||'-3'}:${v.fxmax||'3'}, samples=100,\n    grid=major, width=0.8\\textwidth\n  ]\n    \\addplot[blue,thick] {${v.fexpr||'x^2'}};\n  \\end{axis}\n  \\end{tikzpicture}\n  \\caption{${v.fcap||'Plot'}}\n  \\label{${v.flbl||'fig:plot'}}\n\\end{${env||'figure'}}`;
+    }
+  },
+  circuit: {
+    fields:[
+      {id:'fcap',label:'Caption',def:'RLC Circuit'},
+      {id:'flbl',label:'Label',def:'fig:circuit'},
+    ],
+    build(v,env,pl){return `\\begin{${env||'figure'}}${pl||'[!htbp]'}\n  \\centering\n  \\begin{tikzpicture}\n    \\draw (0,0) to[battery1, l=$\\mathcal{E}$] (0,3)\n          to[R, l=$R$] (3,3)\n          to[L, l=$L$] (3,1.5)\n          to[C, l=$C$] (3,0) -- (0,0);\n  \\end{tikzpicture}\n  \\caption{${v.fcap||'Circuit'}}\n  \\label{${v.flbl||'fig:circuit'}}\n\\end{${env||'figure'}}`;
+    }
+  },
+};
+
+function doInsertFig() {
+  let code;
+  if (figType==='multipanel') {
+    code = buildMultiPanel();
+  } else {
+    const tpl=FIG[figType];
+    const vals={};
+    tpl.fields.forEach(f=>{const el=document.getElementById(f.id); if(el)vals[f.id]=el.value;});
+    code = tpl.build(vals, getEnv(), getPlacement(), getPath());
+  }
+  closeModal('figModal');
+  insert(code);
+}
+
+// ── MISC ─────────────────────────────────────────────────────────────────────
+function switchMode(m) {
+  document.querySelectorAll('.htab').forEach((b,i)=>b.classList.toggle('active',(i===0&&m==='editor')||(i===1&&m==='paste')));
+  document.getElementById('eview').classList.toggle('active',m==='editor');
+  document.getElementById('pview').classList.toggle('active',m==='paste');
+  document.getElementById('toolbar').style.display=m==='editor'?'':'none';
+}
+function clearEditor(){
+  document.getElementById('ed').value='';
+  document.getElementById('eprev').innerHTML='<div class="empty"><div class="big">📐</div>Type LaTeX → Ctrl+Enter to render</div>';
+  updCursor();
+}
+function clearPaste(){
+  document.getElementById('ped').value='';
+  document.getElementById('pprev').innerHTML='<div class="empty"><div class="big">👁</div>Preview will appear here</div>';
+}
+function copyCode(){
+  navigator.clipboard.writeText(document.getElementById('ed').value).then(()=>{
+    const t=document.getElementById('toast');
+    t.classList.add('show');setTimeout(()=>t.classList.remove('show'),1600);
+  });
+}
+
+buildToolbar();
+
+// ── THEME TOGGLE ──────────────────────────────────────────────────────────────
+function toggleTheme() {
+  const isLight = document.documentElement.classList.toggle('light');
+  const btn = document.getElementById('themeBtn');
+  btn.textContent = isLight ? '🌙 Dark' : '☀️ Light';
+  try { localStorage.setItem('ltx_theme', isLight ? 'light' : 'dark'); } catch(e){}
+}
+// restore saved theme on load
+(function(){
+  try {
+    if (localStorage.getItem('ltx_theme') === 'light') {
+      document.documentElement.classList.add('light');
+      document.addEventListener('DOMContentLoaded', () => {
+        const btn = document.getElementById('themeBtn');
+        if (btn) btn.textContent = '🌙 Dark';
+      });
+    }
+  } catch(e){}
+})();
+
+// ── TEXT FORMATTING TOOLBAR ───────────────────────────────────────────────────
+function wrapFmt(before, after) {
+  const ta = document.getElementById('ed');
+  const s = ta.selectionStart, e = ta.selectionEnd;
+  const sel = ta.value.slice(s, e);
+  const replacement = before + (sel || 'text') + after;
+  ta.value = ta.value.slice(0, s) + replacement + ta.value.slice(e);
+  // place cursor inside braces if no selection, otherwise after closing brace
+  if (sel) {
+    ta.selectionStart = s;
+    ta.selectionEnd = s + replacement.length;
+  } else {
+    const inner = s + before.length;
+    ta.selectionStart = inner;
+    ta.selectionEnd = inner + 4; // selects 'text'
+  }
+  ta.focus();
+  onInput();
+}
+
+function insertFontSize(cmd) {
+  if (!cmd) return;
+  const ta = document.getElementById('ed');
+  const s = ta.selectionStart, e = ta.selectionEnd;
+  const sel = ta.value.slice(s, e);
+  let code;
+  if (sel) {
+    code = `{${cmd} ${sel}}`;
+  } else {
+    code = `{${cmd} }`;
+  }
+  ta.value = ta.value.slice(0, s) + code + ta.value.slice(e);
+  const pos = sel ? s + code.length : s + code.length - 1;
+  ta.selectionStart = ta.selectionEnd = pos;
+  ta.focus();
+  onInput();
+}
+
+function applyColor(color) {
+  const ta = document.getElementById('ed');
+  const s = ta.selectionStart, e = ta.selectionEnd;
+  const sel = ta.value.slice(s, e) || 'text';
+  const code = `\\textcolor{${color}}{${sel}}`;
+  ta.value = ta.value.slice(0, s) + code + ta.value.slice(e);
+  ta.selectionStart = s;
+  ta.selectionEnd = s + code.length;
+  ta.focus();
+  onInput();
+}
+
+function applyHighlight() {
+  // prompt for color, default yellow
+  const color = prompt('Highlight color (e.g. yellow, cyan, green):', 'yellow');
+  if (color === null) return;
+  const ta = document.getElementById('ed');
+  const s = ta.selectionStart, e = ta.selectionEnd;
+  const sel = ta.value.slice(s, e) || 'text';
+  const code = `\\colorbox{${color || 'yellow'}}{${sel}}`;
+  ta.value = ta.value.slice(0, s) + code + ta.value.slice(e);
+  ta.selectionStart = s;
+  ta.selectionEnd = s + code.length;
+  ta.focus();
+  onInput();
+}
+
+function openColorPicker() {
+  const color = prompt('Enter LaTeX color name or xcolor hex (e.g. red, blue!40, [HTML]{FF6600}):', '');
+  if (!color) return;
+  applyColor(color.trim());
+}
+
+
+// ── EQUATION INPUT ────────────────────────────────────────────────────────────
+const EQ_TYPES = {
+  block:    { wrap: s=>`$$\n${s}\n$$`,                         hint:'$$  ...  $$' },
+  inline:   { wrap: s=>`$${s}$`,                               hint:'$  ...  $' },
+  align:    { wrap: s=>`\\begin{align}\n  ${s}\n\\end{align}`, hint:'\\begin{align}...\\end{align}' },
+  equation: { wrap: s=>`\\begin{equation}\n  ${s}\n\\end{equation}`, hint:'\\begin{equation}...\\end{equation}' },
+};
+const EQ_TPLS = {
+  block:[
+    {l:'Schrödinger',  c:'i\\hbar\\frac{\\partial \\Psi}{\\partial t} = \\hat{H}\\Psi'},
+    {l:'∇·E (Maxwell)',c:'\\nabla \\cdot \\vec{E} = \\frac{\\rho}{\\varepsilon_0}'},
+    {l:'E=mc²',        c:'E = mc^2'},
+    {l:'F=ma',         c:'\\vec{F} = m\\vec{a}'},
+    {l:'Gaussian',     c:'\\int_{-\\infty}^{\\infty} e^{-x^2}\\,dx = \\sqrt{\\pi}'},
+    {l:'Lorentz γ',    c:'\\gamma = \\frac{1}{\\sqrt{1-v^2/c^2}}'},
+    {l:'Navier-Stokes',c:'\\rho\\left(\\frac{\\partial \\vec{u}}{\\partial t}+(\\vec{u}\\cdot\\nabla)\\vec{u}\\right)=-\\nabla p+\\mu\\nabla^2\\vec{u}'},
+  ],
+  inline:[
+    {l:'frac',   c:'\\frac{a}{b}'},
+    {l:'sqrt',   c:'\\sqrt{x}'},
+    {l:'vec',    c:'\\vec{F}'},
+    {l:'e^{iθ}', c:'e^{i\\theta}'},
+    {l:'x_i^2',  c:'x_i^2'},
+  ],
+  align:[
+    {l:'2 lines',     c:'a &= b + c \\\\\n  d &= e + f'},
+    {l:'3 lines',     c:'x &= 1 \\\\\n  y &= 2 \\\\\n  z &= 3'},
+    {l:'Maxwell 2PT',c:'\\nabla\\cdot\\vec{E} &= \\frac{\\rho}{\\varepsilon_0} \\\\\n  \\nabla\\cdot\\vec{B} &= 0'},
+  ],
+  equation:[
+    {l:'E=mc²',     c:'E = mc^2'},
+    {l:'SHM',       c:'\\frac{d^2x}{dt^2} + \\omega^2 x = 0'},
+    {l:'norm ψ',    c:'\\int_0^L \\psi^*\\psi\\,dx = 1'},
+  ],
+};
+let _eqType='equation';
+function selEqType(t,btn){
+  _eqType=t;
+  document.querySelectorAll('#eqTypeTabs .mbtab').forEach(b=>b.classList.remove('active'));
+  if(btn) btn.classList.add('active');
+  document.getElementById('eqWrapHint').textContent=EQ_TYPES[t].hint;
+  const row=document.getElementById('eqTplRow');
+  row.innerHTML='';
+  (EQ_TPLS[t]||[]).forEach(tp=>{
+    const b=document.createElement('button');
+    b.className='eq-tpl'; b.textContent=tp.l; b.title=tp.c;
+    b.onclick=()=>{ document.getElementById('eqInput').value=tp.c; previewEq(); };
+    row.appendChild(b);
+  });
+  previewEq();
+}
+function previewEq(){
+  const raw=document.getElementById('eqInput').value.trim();
+  const box=document.getElementById('eqPreview');
+  if(!raw){box.innerHTML='<span style="color:var(--t3);font-size:12px">Nothing to preview</span>';return;}
+  try{
+    katex.render(raw,box,{displayMode:_eqType!=='inline',throwOnError:false,
+      macros:{"\\R":"\\mathbb{R}","\\N":"\\mathbb{N}","\\Z":"\\mathbb{Z}"}});
+  }catch(e){box.innerHTML=`<span style="color:var(--red);font-size:12px">⚠ ${e.message}</span>`;}
+}
+function openEqModal(){
+  document.getElementById('eqInput').value='';
+  document.getElementById('eqPreview').innerHTML='<span style="color:var(--t3);font-size:12px">Nothing to preview</span>';
+  selEqType('equation',document.querySelector('#eqTypeTabs .mbtab:last-child'));
+  openModal('eqModal');
+  setTimeout(()=>document.getElementById('eqInput').focus(),80);
+}
+function doInsertEq(){
+  const raw=document.getElementById('eqInput').value;
+  if(!raw.trim()) return;
+  closeModal('eqModal');
+  insert(EQ_TYPES[_eqType].wrap(raw));
+}
+</script>
+</body>
+</html>
